@@ -8,16 +8,18 @@ import { buildSystemPrompt } from "./promptBuilder";
 
 
 export function activate(context: vscode.ExtensionContext) {
-    const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
-    if (!workspaceFolder) {
-        vscode.window.showErrorMessage("no Workspace folder opened")
-        return
-    }
-    const workspacepath: string = workspaceFolder.uri.fsPath;
-
+    
     const testcommand = vscode.commands.registerCommand(
         "commit-message-writer.generate",
         async () => {
+            const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+            if (!workspaceFolder) {
+                vscode.window.showErrorMessage("No Workspace folder is open")
+                return
+            }
+            const workspacePath: string = workspaceFolder.uri.fsPath;
+
+
             const config = vscode.workspace.getConfiguration("commit-message-writer")
             const model = config.get<string>("model")
             const useConventionalCommits = config.get<boolean>("useConventionalCommits")
@@ -48,7 +50,11 @@ export function activate(context: vscode.ExtensionContext) {
             const provider = new OpenrouterProvider(apiKey.trim(), model.trim());
 
             try {
-                diff = await getCompleteGitDiff(workspacepath);
+                diff = await getCompleteGitDiff(workspacePath);
+                if (diff.trim().length === 0) {
+                    vscode.window.showInformationMessage("No Git changes detected!")
+                    return;
+                }
                 vscode.window.showInformationMessage("Successfully retrieved diff")
             } catch (error) {
                 console.log("Failed to retrieve git diff:\n" + error)
@@ -78,7 +84,7 @@ export function activate(context: vscode.ExtensionContext) {
             if (!apiKey) {
                 return;
             }
-            await context.secrets.store("openrouter-api-key", apiKey)
+            await context.secrets.store("openrouter-api-key", apiKey.trim())
             vscode.window.showInformationMessage("API-Key successfully saved")
         }
     );

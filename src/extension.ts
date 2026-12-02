@@ -2,30 +2,93 @@ import * as vscode from "vscode";
 import {
     getCompleteGitDiff
 } from "./git"
+import { OpenrouterProvider } from "./OpenrouterProvider";
+import { loadSystemPrompt } from "./promptLoader";
+import { buildSystemPrompt } from "./promptBuilder";
+
 
 export function activate(context: vscode.ExtensionContext) {
-    const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
-
-    if (!workspaceFolder) {
-        vscode.window.showErrorMessage("no Workspace folder opend")
-        return
-    }
-
+    
     const testcommand = vscode.commands.registerCommand(
         "commit-message-writer.generate",
         async () => {
+            const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+            if (!workspaceFolder) {
+                vscode.window.showErrorMessage("No Workspace folder is open")
+                return
+            }
+            const workspacePath: string = workspaceFolder.uri.fsPath;
+
+
+            const config = vscode.workspace.getConfiguration("commit-message-writer")
+            const model = config.get<string>("model")
+            const useConventionalCommits = config.get<boolean>("useConventionalCommits")
+
+            let systemPrompt: string;
             try {
-                const workspacepath: string = workspaceFolder.uri.fsPath;
-                const diff = await getCompleteGitDiff(workspacepath);
-                console.log(diff)
-                vscode.window.showInformationMessage("Succesfully retrieved diff")
+
+                const basePrompt = await loadSystemPrompt(context.extensionUri.fsPath)
+                systemPrompt = buildSystemPrompt(basePrompt, useConventionalCommits ?? false)
+            } catch {
+                vscode.window.showErrorMessage("Failed to load system prompt.");
+                return;
+            }
+            let diff: string;
+
+
+            if (!model?.trim()) {
+                vscode.window.showErrorMessage("No AI model configurated")
+                return;
+            }
+
+            const apiKey = await context.secrets.get("openrouter-api-key")
+            if (!apiKey?.trim()) {
+                vscode.window.showErrorMessage("No API key configurated! Please set your openrouter API key first! ")
+                return
+            }
+
+            const provider = new OpenrouterProvider(apiKey.trim(), model.trim());
+
+            try {
+                diff = await getCompleteGitDiff(workspacePath);
+                if (diff.trim().length === 0) {
+                    vscode.window.showInformationMessage("No Git changes detected!")
+                    return;
+                }
+                vscode.window.showInformationMessage("Successfully retrieved diff")
             } catch (error) {
                 console.log("Failed to retrieve git diff:\n" + error)
                 vscode.window.showErrorMessage("Failed to retrieve Git Diff!")
+                return;
+            }
+            try {
+                const response = await provider.generateResponse(diff, systemPrompt)
+                console.log(response)
+                vscode.window.showInformationMessage("Successfully generated response")
+            } catch (error){
+                if (error instanceof Error) {
+                    vscode.window.showErrorMessage(`Failed to generate commit: ${error.message}`)
+                } else {
+                    vscode.window.showErrorMessage("An unknown error occurred")
+                }
             }
         }
     );
-
+    const setAPIKeyCommand = vscode.commands.registerCommand(
+        "commit-message-writer.setApiKey",
+        async () => {
+            const apiKey = await vscode.window.showInputBox({
+                prompt: "Enter your API Key",
+                password: true
+            }) 
+            if (!apiKey) {
+                return;
+            }
+            await context.secrets.store("openrouter-api-key", apiKey.trim())
+            vscode.window.showInformationMessage("API-Key successfully saved")
+        }
+    );
+    context.subscriptions.push(setAPIKeyCommand)
     context.subscriptions.push(testcommand)
 }
 

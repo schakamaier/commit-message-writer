@@ -15,9 +15,38 @@
         "commands": [
             {
                 "command": "commit-message-writer.generate",
-                "title": "Generate Commit Message"
+                "title": "Generate Commit Message",
+                "icon": "resources/generate.svg"
+            },
+            {
+                "command": "commit-message-writer.setApiKey",
+                "title": "Set API Key"
             }
-        ]
+        ],
+        "configuration": {
+            "title": "Commit Message Writer",
+            "properties": {
+                "commit-message-writer.model": {
+                    "type": "string",
+                    "default": "google/gemma-4-26b-a4b-it:free",
+                    "minLength": 1,
+                    "description": "The AI Model Used to generate commit-messages"
+                },
+                "commit-message-writer.useConventionalCommits": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Use [Conventional Commits](https://www.conventionalcommits.org/)"
+                }
+            }
+        },
+        "menus": {
+            "scm/title": [
+                {
+                    "command": "commit-message-writer.generate",
+                    "group": "navigation"
+                }
+            ]
+        }
     },
     "scripts": {
         "compile": "tsc -p ./",

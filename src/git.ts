@@ -56,8 +56,11 @@ export async function getCompleteGitDiff(cwd: string): Promise<string> {
     const untrackedFiles = await getUntrackedFiles(cwd)
     const untrackedFileContents = await getUntrackedFileContents(cwd, untrackedFiles)
 
+    if (gitDiff.trim().length === 0 && untrackedFiles.length === 0) {
+        return ""
+    }
     const completeDiff = `Tracked changes:
-${gitDiff.length > 0 ?gitDiff :`None`}
+${gitDiff}
 
 New Files:
 ${untrackedFiles.length > 0 ?untrackedFileContents.join("\n\n") :`None`}`;

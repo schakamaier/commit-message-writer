@@ -12,13 +12,27 @@ export function activate(context: vscode.ExtensionContext) {
     const testcommand = vscode.commands.registerCommand(
         "commit-message-writer.generate",
         async () => {
+            const gitExtension = vscode.extensions.getExtension<GitExtension>("vscode.git");
+            const git = gitExtension?.exports.getAPI(1)
+            if(!git) {
+                vscode.window.showErrorMessage("Git Extension is not available.")
+                return;
+            }
+            console.log("COMMIT INPUT: ", git.repositories[0].inputBox.value)
             const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
             if (!workspaceFolder) {
                 vscode.window.showErrorMessage("No Workspace folder is open")
                 return
             }
             const workspacePath: string = workspaceFolder.uri.fsPath;
-
+            const repository = git.repositories.find(
+                repo => repo.rootUri.fsPath === workspacePath
+            ) 
+            console.log("selected repository: ", repository?.rootUri.fsPath)
+            if(! repository) {
+                vscode.window.showErrorMessage("No matching git repository found.")
+                return;
+            }
 
             const config = vscode.workspace.getConfiguration("commit-message-writer")
             const model = config.get<string>("model")
@@ -55,23 +69,36 @@ export function activate(context: vscode.ExtensionContext) {
                     vscode.window.showInformationMessage("No Git changes detected!")
                     return;
                 }
-                vscode.window.showInformationMessage("Successfully retrieved diff")
             } catch (error) {
                 console.log("Failed to retrieve git diff:\n" + error)
                 vscode.window.showErrorMessage("Failed to retrieve Git Diff!")
                 return;
             }
-            try {
-                const response = await provider.generateResponse(diff, systemPrompt)
-                console.log(response)
-                vscode.window.showInformationMessage("Successfully generated response")
-            } catch (error){
-                if (error instanceof Error) {
-                    vscode.window.showErrorMessage(`Failed to generate commit: ${error.message}`)
-                } else {
-                    vscode.window.showErrorMessage("An unknown error occurred")
+            await vscode.window.withProgress(
+                {
+                    location: vscode.ProgressLocation.Notification,
+                    title: "Generating Commit Message"
+                },
+                async (progress) => {
+                    try {
+                        progress.report({
+                            message: "Generating your commit..."
+                        })
+                        const response = await provider.generateResponse(diff, systemPrompt)
+                        progress.report({
+                            message: "Inserting your message"
+                        })
+                        repository.inputBox.value = response
+                        vscode.window.showInformationMessage("Successfully generated response")
+                    } catch (error){
+                        if (error instanceof Error) {
+                            vscode.window.showErrorMessage(`Failed to generate commit: ${error.message}`)
+                        } else {
+                            vscode.window.showErrorMessage("An unknown error occurred")
+                        }
+                    }
                 }
-            }
+            )
         }
     );
     const setAPIKeyCommand = vscode.commands.registerCommand(

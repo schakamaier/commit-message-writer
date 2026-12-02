@@ -7,6 +7,9 @@
     "engines": {
         "vscode": "^1.90.0"
     },
+    "extensionDependencies": [
+        "vscode.git"
+    ],
     "categories": [
         "Other"
     ],
@@ -16,7 +19,10 @@
             {
                 "command": "commit-message-writer.generate",
                 "title": "Generate Commit Message",
-                "icon": "resources/generate.svg"
+                "icon": {
+                    "light": "resources/generate_light.svg",
+                    "dark": "resources/generate_dark.svg"
+                }
             },
             {
                 "command": "commit-message-writer.setApiKey",

@@ -15,7 +15,8 @@ export async function sendPrompt(
     apiKey: string, 
     prompt: string, 
     model: string, 
-    systemPrompt: string
+    systemPrompt: string,
+    signal?: AbortSignal
 ): Promise<string> {
     const controller = new AbortController();
 

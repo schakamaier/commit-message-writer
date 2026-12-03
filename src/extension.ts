@@ -77,25 +77,37 @@ export function activate(context: vscode.ExtensionContext) {
             await vscode.window.withProgress(
                 {
                     location: vscode.ProgressLocation.Notification,
-                    title: "Generating Commit Message"
-                },
+                    title: "Generating Commit Message",
+                    cancellable: true
+                async (progress, token) => {
+                    const userController = new AbortController()
+
+                    const cancellationListener = token.onCancellationRequested(() => {
+                        userController.abort()
+                    })
                 async (progress) => {
                     try {
                         progress.report({
                             message: "Generating your commit..."
                         })
-                        const response = await provider.generateResponse(diff, systemPrompt)
+                        const response = await provider.generateResponse(diff, systemPrompt, userController.signal)
                         progress.report({
                             message: "Inserting your message"
                         })
                         repository.inputBox.value = response
                         vscode.window.showInformationMessage("Successfully generated response")
                     } catch (error){
+                        if (error instanceof Error && error.name === "AbortError") {
+                            vscode.window.showInformationMessage("Commit generation cancelled")
+                            return;
+                        }
                         if (error instanceof Error) {
                             vscode.window.showErrorMessage(`Failed to generate commit: ${error.message}`)
                         } else {
                             vscode.window.showErrorMessage("An unknown error occurred")
                         }
+                    } finally {
+                        cancellationListener.dispose()
                     }
                 }
             )

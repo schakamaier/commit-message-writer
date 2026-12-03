@@ -5,6 +5,7 @@ import {
 import { OpenrouterProvider } from "./OpenrouterProvider";
 import { loadSystemPrompt } from "./promptLoader";
 import { buildSystemPrompt } from "./promptBuilder";
+import { validateAPIKey } from "./apiClient";
 
 
 export function activate(context: vscode.ExtensionContext) {
@@ -79,13 +80,13 @@ export function activate(context: vscode.ExtensionContext) {
                     location: vscode.ProgressLocation.Notification,
                     title: "Generating Commit Message",
                     cancellable: true
+                },
                 async (progress, token) => {
                     const userController = new AbortController()
 
                     const cancellationListener = token.onCancellationRequested(() => {
                         userController.abort()
                     })
-                async (progress) => {
                     try {
                         progress.report({
                             message: "Generating your commit..."
@@ -120,8 +121,23 @@ export function activate(context: vscode.ExtensionContext) {
                 prompt: "Enter your API Key",
                 password: true
             }) 
-            if (!apiKey) {
+            if (!apiKey?.trim()) {
                 return;
+            }
+            try {
+                const apiKeyIsValid = await validateAPIKey(apiKey.trim())
+                if(!apiKeyIsValid) {
+                    vscode.window.showErrorMessage("Invalid API-Key!")
+                    return
+                }
+
+            } catch(error) {
+                if (error instanceof Error) {
+                    vscode.window.showErrorMessage(`Error while validating API-Key: ${error.message}`)
+                } else {
+                    vscode.window.showErrorMessage("An unknown error occurred")
+                }
+                return
             }
             await context.secrets.store("openrouter-api-key", apiKey.trim())
             vscode.window.showInformationMessage("API-Key successfully saved")

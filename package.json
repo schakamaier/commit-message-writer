@@ -34,14 +34,14 @@
             "properties": {
                 "commit-message-writer.model": {
                     "type": "string",
-                    "default": "google/gemma-4-26b-a4b-it:free",
+                    "default": "openrouter/free",
                     "minLength": 1,
-                    "description": "The AI Model Used to generate commit-messages"
+                    "description": "An OpenRouter model ID. The default, openrouter/free, automatically selects an available free model. Don't have an account yet or want to explore models? Visit OpenRouter: https://openrouter.ai/"
                 },
                 "commit-message-writer.useConventionalCommits": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Use [Conventional Commits](https://www.conventionalcommits.org/)"
+                    "description": "Use conventional commits. Don't know what conventional commits are? Visit the documentation: https://conventionalcommits.org"
                 }
             }
         },

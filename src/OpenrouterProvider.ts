@@ -8,8 +8,12 @@ export class OpenrouterProvider implements AIProvider {
         this.apiKey = apiKey
         this.model = model
     }
-    generateResponse(prompt: string, systemPrompt: string): Promise<string> {
-        return sendPrompt(this.apiKey, prompt, this.model, systemPrompt)
+    generateResponse(
+        prompt: string, 
+        systemPrompt: string,
+        signal?: AbortSignal
+    ): Promise<string> {
+        return sendPrompt(this.apiKey, prompt, this.model, systemPrompt, signal)
     }
     getModelName(): string {
         return this.model

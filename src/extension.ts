@@ -10,7 +10,7 @@ import { validateAPIKey } from "./apiClient";
 
 export function activate(context: vscode.ExtensionContext) {
     
-    const testcommand = vscode.commands.registerCommand(
+    const generateCommitCommand = vscode.commands.registerCommand(
         "commit-message-writer.generate",
         async () => {
             const gitExtension = vscode.extensions.getExtension<GitExtension>("vscode.git");
@@ -115,7 +115,7 @@ export function activate(context: vscode.ExtensionContext) {
         }
     );
     const setAPIKeyCommand = vscode.commands.registerCommand(
-        "commit-message-writer.setApiKey",
+        "commit-message-writer.setOpenrouterAPIKey",
         async () => {
             const apiKey = await vscode.window.showInputBox({
                 prompt: "Enter your API Key",
@@ -143,8 +143,27 @@ export function activate(context: vscode.ExtensionContext) {
             vscode.window.showInformationMessage("API-Key successfully saved")
         }
     );
+    const removeAPIKeyCommand = vscode.commands.registerCommand(
+        "commit-message-writer.removeAPIKey",
+        async () => {
+            try {
+                const apiKey = await context.secrets.get("openrouter-api-key") 
+                if (!apiKey) {
+                    vscode.window.showInformationMessage("No API-Key configured!")
+                    return;
+                }
+                await context.secrets.delete("openrouter-api-key")
+                vscode.window.showInformationMessage("Successfully removed API-Key")
+            } catch(error) {
+                if(error instanceof Error) {
+                    vscode.window.showErrorMessage(`Failed to remove API-Key: ${error.message}`)
+                }
+            }
+        }
+    )
     context.subscriptions.push(setAPIKeyCommand)
-    context.subscriptions.push(testcommand)
+    context.subscriptions.push(generateCommitCommand)
+    context.subscriptions.push(removeAPIKeyCommand)
 }
 
 export function deactivate() {}
